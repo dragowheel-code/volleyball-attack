@@ -138,6 +138,8 @@ function GestionFinance() {
         groupe_id,
         prix_facture,
         statut,
+        montant_rembourse,
+        date_remboursement,
         date_inscription,
         enfants (
           id,
@@ -207,6 +209,10 @@ function GestionFinance() {
             inscription.statut,
           prixFacture:
             inscription.prix_facture,
+          montantRembourseInscription:
+            inscription.montant_rembourse,
+          dateRemboursementInscription:
+            inscription.date_remboursement,
           enfant: inscription.enfants,
           groupe,
           cours: coursItem,
@@ -347,7 +353,7 @@ function obtenirStatutFinance(transaction) {
 
   const montant = Number(transaction.montant ?? 0);
   const montantRembourse = Number(
-    transaction.montant_rembourse ?? 0
+    transaction.montantRembourseInscription ?? 0
   );
 
   if (transaction.statut === "a_recevoir") {
