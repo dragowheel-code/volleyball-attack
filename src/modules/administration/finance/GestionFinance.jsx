@@ -15,8 +15,10 @@ const LIBELLES_PAIEMENT = {
 };
 
 function GestionFinance() {
-  const [saisonActive, setSaisonActive] =
-    useState(null);
+  const [saisons, setSaisons] =
+  useState([]);
+const [saisonActive, setSaisonActive] =
+  useState(null);
   const [transactions, setTransactions] =
     useState([]);
   const [chargement, setChargement] =
@@ -31,23 +33,35 @@ function GestionFinance() {
     chargerFinance();
   }, []);
 
-  async function chargerFinance() {
+  async function chargerFinance(saisonId = null) {
     setChargement(true);
     setErreur("");
 
     const {
-      data: saison,
-      error: erreurSaison,
-    } = await supabase
-      .from("saisons")
-      .select(`
-        id,
-        nom,
-        date_debut,
-        date_fin
-      `)
-      .eq("active", true)
-      .maybeSingle();
+  data: listeSaisons,
+  error: erreurSaison,
+} = await supabase
+  .from("saisons")
+  .select(`
+    id,
+    nom,
+    date_debut,
+    date_fin,
+    active
+  `)
+  .order("date_debut", { ascending: false });
+
+const saison =
+  (listeSaisons ?? []).find(
+    (item) => item.id === saisonId
+  ) ??
+  (listeSaisons ?? []).find(
+    (item) => item.active
+  ) ??
+  listeSaisons?.[0] ??
+  null;
+
+setSaisons(listeSaisons ?? []);
 
     if (erreurSaison) {
       console.error(erreurSaison);
@@ -412,17 +426,35 @@ function obtenirStatutFinance(transaction) {
             Finance
           </p>
           <h1>Vue financière</h1>
-          <p>
-            {saisonActive
-              ? `Saison ${saisonActive.nom}`
-              : "Aucune saison active"}
-          </p>
+          <select
+  value={saisonActive?.id ?? ""}
+  onChange={(event) =>
+    chargerFinance(event.target.value)
+  }
+  disabled={chargement || saisons.length === 0}
+>
+  {saisons.length === 0 && (
+    <option value="">
+      Aucune saison disponible
+    </option>
+  )}
+
+  {saisons.map((saison) => (
+    <option
+      key={saison.id}
+      value={saison.id}
+    >
+      {saison.nom}
+      {saison.active ? " (Active)" : ""}
+    </option>
+  ))}
+</select>
         </div>
 
         <button
           type="button"
           className="admin-bouton admin-bouton-secondaire"
-          onClick={chargerFinance}
+          onClick={() => chargerFinance(saisonActive?.id ?? null)}
           disabled={chargement}
         >
           {chargement
