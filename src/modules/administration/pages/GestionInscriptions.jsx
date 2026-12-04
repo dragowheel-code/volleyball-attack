@@ -228,7 +228,7 @@ function GestionInscriptions() {
         const coursItem = groupe ? coursParId.get(groupe.cours_id) : null;
 
         const { data: situationPaiement, error: erreurSituationPaiement } =
-          await supabase.rpc("calculer_paiement_inscription", {
+          await supabase.rpc("calculer_paiement_inscription_admin", {
             p_inscription_id: inscription.id,
           });
 
