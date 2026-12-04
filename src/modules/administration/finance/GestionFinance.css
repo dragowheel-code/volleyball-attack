@@ -165,3 +165,25 @@
     grid-template-columns: 1fr;
   }
 }
+.gestion-finance-entete select {
+  min-width: 220px;
+  padding: 10px 14px;
+  margin-top: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background-color: #ffffff;
+  color: #0f2854;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gestion-finance-entete select:focus {
+  outline: none;
+  border-color: #0f2854;
+}
+
+.gestion-finance-entete select:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

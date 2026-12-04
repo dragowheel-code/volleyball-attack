@@ -259,12 +259,14 @@ setSaisons(listeSaisons ?? []);
     let encaisse = 0;
     let rembourse = 0;
 
+  const inscriptionsComptabilisees = new Set();
+
     for (const transaction of transactions) {
       const montant = Number(
         transaction.montant ?? 0
       );
       const montantRembourse = Number(
-        transaction.montant_rembourse ?? 0
+        transaction.montantRembourseInscription ?? 0
       );
 
       if (
@@ -281,7 +283,17 @@ setSaisons(listeSaisons ?? []);
         encaisse += montant;
       }
 
-      rembourse += montantRembourse;
+      if (
+  !inscriptionsComptabilisees.has(
+    transaction.inscriptionId
+  )
+) {
+  rembourse += montantRembourse;
+
+  inscriptionsComptabilisees.add(
+    transaction.inscriptionId
+  );
+}
     }
 
     return {

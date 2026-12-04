@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../../../lib/supabaseClient";
+import "./GestionSaisons.css";
+
 function GestionSaisons() {
   const [saisons, setSaisons] = useState([]);
   const [chargement, setChargement] =
@@ -32,7 +34,27 @@ function GestionSaisons() {
     const { data, error } =
       await supabase
         .from("saisons")
-        .select("*")
+        .select(`
+  *,
+cours (
+  groupes (
+    inscriptions (
+      count
+    )
+  )
+),
+saisons_politiques (
+    politique_version_id,
+    politique_versions (
+      version,
+      politiques (
+        type,
+        titre,
+        active
+      )
+    )
+  )
+`)
         .order("date_debut", {
           ascending: false,
         });
@@ -187,6 +209,37 @@ function GestionSaisons() {
   setSaisonEnModification(null);
   await chargerSaisons();
 }
+async function actualiserContrats(saison) {
+  const confirmation = window.confirm(
+    `Actualiser les versions des contrats pour la saison ${saison.nom} ?`
+  );
+
+  if (!confirmation) {
+    return;
+  }
+
+  setOperationEnCours(true);
+
+  const { error } = await supabase.rpc(
+    "actualiser_politiques_saison_admin",
+    {
+      p_saison_id: saison.id,
+    }
+  );
+
+  setOperationEnCours(false);
+
+  if (error) {
+    console.error(error);
+    alert(error.message);
+    return;
+  }
+
+  await chargerSaisons();
+
+  alert("Les versions des contrats ont été actualisées.");
+}
+
   async function activerSaison(saison) {
     if (saison.active) {
       return;
@@ -269,7 +322,7 @@ function GestionSaisons() {
           {saisons.map((saison) => (
             <article
               key={saison.id}
-              className="fiche-enfant"
+              className="fiche-enfant fiche-saison"
             >
               <div>
                 <h3>
@@ -333,6 +386,59 @@ function GestionSaisons() {
                   </button>
                 )}
               </div>
+              <div className="saison-contrats">
+  <h4>Contrats associés</h4>
+
+  {[
+    ["code_conduite", "Code de conduite"],
+    ["intervention", "Politique d’intervention"],
+    ["photos_videos", "Photos et vidéos"],
+    ["remboursement", "Politique de remboursement"],
+  ].map(([type, libelle]) => {
+    const contrat = saison.saisons_politiques?.find(
+      (item) =>
+        item.politique_versions?.politiques?.type === type
+    );
+
+    return (
+      <div className="saison-contrat-ligne" key={type}>
+        <span>{libelle}</span>
+
+        <strong>
+          {contrat?.politique_versions?.version
+            ? `v${contrat.politique_versions.version}`
+            : "Non associé"}
+        </strong>
+      </div>
+    );
+  })}
+  <button
+  type="button"
+  className="bouton bouton-secondaire saison-bouton-contrats"
+  onClick={() => actualiserContrats(saison)}
+  disabled={
+    operationEnCours ||
+    saison.cours?.some((cours) =>
+      cours.groupes?.some(
+        (groupe) =>
+          (groupe.inscriptions?.[0]?.count ?? 0) > 0
+      )
+    )
+  }
+>
+  Actualiser les versions
+</button>
+{saison.cours?.some((cours) =>
+  cours.groupes?.some(
+    (groupe) =>
+      (groupe.inscriptions?.[0]?.count ?? 0) > 0
+  )
+) && (
+  <p className="saison-contrats-verrouilles">
+    Versions verrouillées : inscriptions existantes.
+  </p>
+)}
+</div>
             </article>
           ))}
         </div>
